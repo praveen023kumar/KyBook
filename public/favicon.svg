@@ -1,0 +1,11 @@
+<svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="100" height="100" fill="#ffffff" />
+  <path d="M28 20 A36 36 0 0 0 28 80 L28 20 Z" fill="#0f766e" />
+  <path d="M32 45 L49 18 L49 32 L38 50 L49 68 L49 82 L32 55 Z" fill="#0f172a" />
+  <path
+    d="M54 18 L66 18 C79 18 86 24 86 33 C86 40 81 45 74 47 C82 49 88 55 88 64 C88 74 80 82 66 82 L54 82 L54 69 L65 69 C72 69 75 66 75 62 C75 58 72 55 65 55 L54 55 L54 43 L64 43 C70 43 73 40 73 36 C73 32 70 30 64 30 L54 30 Z"
+    fill="#0f172a"
+  />
+  <path d="M56 35 L65 38 L56 41 Z" fill="#0f766e" />
+  <path d="M56 58 L67 62 L56 66 Z" fill="#0f766e" />
+</svg>

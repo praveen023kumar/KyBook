@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Production web build
+dist/
+
+# Tauri / Rust build artifacts
+src-tauri/target/
+
+# Gumroad release packages
+release-gumroad/
+
+# Android build & signing
+android/.gradle/
+android/build/
+android/app/build/
+android/keystore.properties
+*.jks
+*.keystore
+
+# iOS build
+ios/App/Pods/
+ios/App/build/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Environment
+.env
+.env.*
+!.env.example
