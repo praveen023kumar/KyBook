@@ -12,6 +12,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import type { LeadSortBy } from '../db/queries';
 import { useLeadsPage, useSoftDeleteLead, useUpdateLeadStatus } from '../hooks/useKyBookQueries';
 import { useTodayDate } from '../hooks/useTodayDate';
 import type { Lead, LeadSource, LeadStatus } from '../types';
@@ -53,6 +54,7 @@ export function LeadsView() {
   const [statusFilter, setStatusFilter] = useState<LeadStatus | 'all'>('all');
   const [sourceFilter, setSourceFilter] = useState<LeadSource | 'all'>('all');
   const [followUpTodayOnly, setFollowUpTodayOnly] = useState(false);
+  const [sortBy, setSortBy] = useState<LeadSortBy>('newest');
 
   const { data: pageData, isLoading } = useLeadsPage({
     page,
@@ -61,6 +63,7 @@ export function LeadsView() {
     statusFilter,
     sourceFilter,
     followUpMaxDate: followUpTodayOnly ? today : '',
+    sortBy,
   });
   const leads = pageData?.items ?? [];
   const totalItems = pageData?.total ?? 0;
@@ -242,7 +245,7 @@ export function LeadsView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <div className="flex flex-1 items-center gap-2">
+        <div className="flex flex-1 flex-col gap-2 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
             <input
@@ -256,18 +259,33 @@ export function LeadsView() {
               className="w-full border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
-          {hasActiveFilters && (
-            <Button variant="ghost" size="xs" onClick={resetFilters}>
-              Clear
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Sort leads"
+              value={sortBy}
+              onChange={(e) => {
+                setSortBy(e.target.value as LeadSortBy);
+                setPage(1);
+              }}
+              className="flex-1 cursor-pointer border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700 sm:flex-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="newest">Newest First</option>
+              <option value="oldest">Oldest First</option>
+              <option value="follow_up">Follow-Up Date</option>
+            </select>
+            {hasActiveFilters && (
+              <Button variant="ghost" size="xs" onClick={resetFilters}>
+                Clear
+              </Button>
+            )}
+            <Button
+              variant={hasActiveFilters ? 'primary' : 'secondary'}
+              onClick={() => setFilterDrawerOpen(true)}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Filters
             </Button>
-          )}
-          <Button
-            variant={hasActiveFilters ? 'primary' : 'secondary'}
-            onClick={() => setFilterDrawerOpen(true)}
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-            Filters
-          </Button>
+          </div>
         </div>
         <Button
           variant="primary"

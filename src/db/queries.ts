@@ -273,7 +273,7 @@ export async function fetchOrders(): Promise<Order[]> {
       LEFT JOIN order_payments p ON p.order_id = o.id AND p.deleted_at IS NULL
       WHERE o.deleted_at IS NULL
       GROUP BY o.id
-      ORDER BY o.booking_date DESC, o.id DESC
+      ORDER BY o.id DESC
     `),
     dbClient.query<OrderItem>(`
       SELECT *
@@ -765,10 +765,7 @@ export async function fetchLeads(): Promise<Lead[]> {
     SELECT *
     FROM leads
     WHERE deleted_at IS NULL
-    ORDER BY
-      CASE WHEN status IN ('Converted', 'Lost') THEN 1 ELSE 0 END ASC,
-      COALESCE(follow_up_date, '9999-12-31') ASC,
-      id DESC
+    ORDER BY id DESC
   `);
 }
 
@@ -1048,12 +1045,22 @@ export interface PaginatedResult<T> {
   total: number;
 }
 
+export type CustomerSortBy = 'newest' | 'oldest' | 'name_asc' | 'balance_due';
+
+const CUSTOMER_ORDER_BY_CLAUSES: Record<CustomerSortBy, string> = {
+  newest: 'c.id DESC',
+  oldest: 'c.id ASC',
+  name_asc: 'c.name COLLATE NOCASE ASC, c.id DESC',
+  balance_due: 'balance_due DESC, c.id DESC',
+};
+
 export async function fetchCustomersPage(params: {
   page: number;
   pageSize: number;
   search?: string;
+  sortBy?: CustomerSortBy;
 }): Promise<PaginatedResult<Customer>> {
-  const { page, pageSize, search = '' } = params;
+  const { page, pageSize, search = '', sortBy = 'newest' } = params;
   const term = search.trim();
   const whereParts = ['c.deleted_at IS NULL'];
   const bind: unknown[] = [];
@@ -1097,7 +1104,7 @@ export async function fetchCustomersPage(params: {
       LEFT JOIN orders o ON o.customer_id = c.id AND o.deleted_at IS NULL
       WHERE ${whereSql}
       GROUP BY c.id
-      ORDER BY c.name COLLATE NOCASE ASC
+      ORDER BY ${CUSTOMER_ORDER_BY_CLAUSES[sortBy] ?? CUSTOMER_ORDER_BY_CLAUSES.newest}
       LIMIT ? OFFSET ?`,
       [...bind, pageSize, offset]
     ),
@@ -1181,6 +1188,15 @@ async function attachOrderItems(orders: Array<Omit<Order, 'items'>>): Promise<Or
   }));
 }
 
+export type OrderSortBy = 'newest' | 'oldest' | 'booking_date' | 'delivery_date';
+
+const ORDER_BY_CLAUSES: Record<OrderSortBy, string> = {
+  newest: 'o.id DESC',
+  oldest: 'o.id ASC',
+  booking_date: 'o.booking_date DESC, o.id DESC',
+  delivery_date: "COALESCE(NULLIF(o.delivery_date, ''), o.booking_date) ASC, o.id DESC",
+};
+
 export async function fetchOrdersPage(params: {
   page: number;
   pageSize: number;
@@ -1189,6 +1205,7 @@ export async function fetchOrdersPage(params: {
   paymentFilter?: 'all' | 'paid' | 'partial' | 'unpaid';
   targetDateFrom?: string;
   targetDateTo?: string;
+  sortBy?: OrderSortBy;
 }): Promise<PaginatedResult<Order>> {
   const {
     page,
@@ -1198,6 +1215,7 @@ export async function fetchOrdersPage(params: {
     paymentFilter = 'all',
     targetDateFrom = '',
     targetDateTo = '',
+    sortBy = 'newest',
   } = params;
   const term = search.trim();
   const whereParts = ['o.deleted_at IS NULL'];
@@ -1282,7 +1300,7 @@ export async function fetchOrdersPage(params: {
         o.deleted_at
       ${joinSql}
       WHERE ${whereSql}
-      ORDER BY o.booking_date DESC, o.id DESC
+      ORDER BY ${ORDER_BY_CLAUSES[sortBy] ?? ORDER_BY_CLAUSES.newest}
       LIMIT ? OFFSET ?`,
       [...bind, pageSize, offset]
     ),
@@ -1369,6 +1387,15 @@ export async function fetchOrdersByMonth(monthPrefix: string): Promise<Order[]> 
   return attachOrderItems(rawOrders);
 }
 
+export type LeadSortBy = 'newest' | 'oldest' | 'follow_up';
+
+const LEAD_ORDER_BY_CLAUSES: Record<LeadSortBy, string> = {
+  newest: 'id DESC',
+  oldest: 'id ASC',
+  follow_up:
+    "CASE WHEN status IN ('Converted', 'Lost') THEN 1 ELSE 0 END ASC, COALESCE(follow_up_date, '9999-12-31') ASC, id DESC",
+};
+
 export async function fetchLeadsPage(params: {
   page: number;
   pageSize: number;
@@ -1376,6 +1403,7 @@ export async function fetchLeadsPage(params: {
   statusFilter?: LeadStatus | 'all';
   sourceFilter?: LeadSource | 'all';
   followUpMaxDate?: string;
+  sortBy?: LeadSortBy;
 }): Promise<PaginatedResult<Lead>> {
   const {
     page,
@@ -1384,6 +1412,7 @@ export async function fetchLeadsPage(params: {
     statusFilter = 'all',
     sourceFilter = 'all',
     followUpMaxDate = '',
+    sortBy = 'newest',
   } = params;
   const term = search.trim();
   const whereParts = ['deleted_at IS NULL'];
@@ -1424,10 +1453,7 @@ export async function fetchLeadsPage(params: {
       `SELECT *
        FROM leads
        WHERE ${whereSql}
-       ORDER BY
-         CASE WHEN status IN ('Converted', 'Lost') THEN 1 ELSE 0 END ASC,
-         COALESCE(follow_up_date, '9999-12-31') ASC,
-         id DESC
+       ORDER BY ${LEAD_ORDER_BY_CLAUSES[sortBy] ?? LEAD_ORDER_BY_CLAUSES.newest}
        LIMIT ? OFFSET ?`,
       [...bind, pageSize, offset]
     ),

@@ -8,6 +8,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
+import type { CustomerSortBy } from '../db/queries';
 import { useCustomersPage, useSoftDeleteCustomer } from '../hooks/useKyBookQueries';
 import type { Customer } from '../types';
 import { cleanPhoneForWhatsApp, formatCurrency } from '../utils/format';
@@ -18,7 +19,8 @@ export function CustomersView() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
-  const { data: pageData, isLoading } = useCustomersPage({ page, pageSize, search });
+  const [sortBy, setSortBy] = useState<CustomerSortBy>('newest');
+  const { data: pageData, isLoading } = useCustomersPage({ page, pageSize, search, sortBy });
   const customers = pageData?.items ?? [];
   const totalItems = pageData?.total ?? 0;
   const deleteCustomer = useSoftDeleteCustomer();
@@ -53,6 +55,20 @@ export function CustomersView() {
             className="w-full border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
         </div>
+        <select
+          aria-label="Sort customers"
+          value={sortBy}
+          onChange={(e) => {
+            setSortBy(e.target.value as CustomerSortBy);
+            setPage(1);
+          }}
+          className="cursor-pointer border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        >
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="name_asc">Name (A–Z)</option>
+          <option value="balance_due">Balance Due</option>
+        </select>
         <button
           type="button"
           onClick={() => {

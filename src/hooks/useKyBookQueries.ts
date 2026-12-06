@@ -11,6 +11,9 @@ function notifyMutationError(err: unknown, fallback: string) {
   toast.error(err instanceof Error && err.message ? err.message : fallback);
 }
 import {
+  type CustomerSortBy,
+  type LeadSortBy,
+  type OrderSortBy,
   addLeadFollowUpNote,
   addOrderPayment,
   convertLeadToOrder,
@@ -83,6 +86,7 @@ export function useCustomersPage(params: {
   page: number;
   pageSize: number;
   search?: string;
+  sortBy?: CustomerSortBy;
 }) {
   return useQuery({
     queryKey: [...queryKeys.customers, 'page', params] as const,
@@ -176,6 +180,7 @@ export function useOrdersPage(params: {
   paymentFilter?: 'all' | 'paid' | 'partial' | 'unpaid';
   targetDateFrom?: string;
   targetDateTo?: string;
+  sortBy?: OrderSortBy;
 }) {
   return useQuery({
     queryKey: [...queryKeys.orders, 'page', params] as const,
@@ -513,6 +518,7 @@ export function useLeadsPage(params: {
   statusFilter?: LeadStatus | 'all';
   sourceFilter?: LeadSource | 'all';
   followUpMaxDate?: string;
+  sortBy?: LeadSortBy;
 }) {
   return useQuery({
     queryKey: [...queryKeys.leads, 'page', params] as const,

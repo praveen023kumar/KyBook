@@ -13,6 +13,7 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import type { OrderSortBy } from '../db/queries';
 import {
   useOrdersPage,
   useSoftDeleteOrder,
@@ -62,6 +63,7 @@ export function OrdersView() {
   const [toDate, setToDate] = useState('');
   const [statusFilter, setStatusFilter] = useState<number | 'all'>('all');
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>('all');
+  const [sortBy, setSortBy] = useState<OrderSortBy>('newest');
 
   const [paymentOrder, setPaymentOrder] = useState<Order | null>(null);
 
@@ -91,6 +93,7 @@ export function OrdersView() {
     paymentFilter,
     targetDateFrom,
     targetDateTo,
+    sortBy,
   });
   const orders = pageData?.items ?? [];
   const totalItems = pageData?.total ?? 0;
@@ -329,8 +332,8 @@ export function OrdersView() {
 
   return (
     <div className="space-y-4">
-      {/* Search + Filter Drawer Trigger (Same design as Dashboard) */}
-      <div className="flex items-center gap-2">
+      {/* Search + Sort + Filter Drawer Trigger */}
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
           <input
@@ -344,19 +347,35 @@ export function OrdersView() {
             className="w-full border border-slate-200 bg-white py-2 pr-3 pl-9 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
         </div>
-        {hasActiveFilters && (
-          <Button variant="ghost" size="xs" onClick={resetFilters}>
-            Clear
+        <div className="flex items-center gap-2">
+          <select
+            aria-label="Sort orders"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value as OrderSortBy);
+              setPage(1);
+            }}
+            className="flex-1 cursor-pointer border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-teal-700 focus:ring-1 focus:ring-teal-700 sm:flex-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="booking_date">Booking Date</option>
+            <option value="delivery_date">Delivery Date</option>
+          </select>
+          {hasActiveFilters && (
+            <Button variant="ghost" size="xs" onClick={resetFilters}>
+              Clear
+            </Button>
+          )}
+          <Button
+            variant={hasActiveFilters ? 'primary' : 'secondary'}
+            size="md"
+            onClick={() => setFilterDrawerOpen(true)}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+            Filters
           </Button>
-        )}
-        <Button
-          variant={hasActiveFilters ? 'primary' : 'secondary'}
-          size="md"
-          onClick={() => setFilterDrawerOpen(true)}
-        >
-          <SlidersHorizontal className="h-4 w-4" />
-          Filters
-        </Button>
+        </div>
       </div>
 
       {/* Paginated Orders Table & Mobile Cards */}
