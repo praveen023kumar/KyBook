@@ -1115,7 +1115,31 @@ export async function fetchCustomersPage(params: {
 
 export async function fetchCustomerById(id: number): Promise<Customer | null> {
   const rows = await dbClient.query<Customer>(
-    `SELECT * FROM customers WHERE id = ? AND deleted_at IS NULL LIMIT 1`,
+    `SELECT
+      c.*,
+      COUNT(DISTINCT o.id) AS order_count,
+      COALESCE(SUM(o.order_amount), 0) AS total_billed,
+      COALESCE((
+        SELECT SUM(p.amount)
+        FROM order_payments p
+        INNER JOIN orders o2 ON o2.id = p.order_id
+        WHERE o2.customer_id = c.id
+          AND o2.deleted_at IS NULL
+          AND p.deleted_at IS NULL
+      ), 0) AS total_paid,
+      COALESCE(SUM(o.order_amount), 0) - COALESCE((
+        SELECT SUM(p.amount)
+        FROM order_payments p
+        INNER JOIN orders o2 ON o2.id = p.order_id
+        WHERE o2.customer_id = c.id
+          AND o2.deleted_at IS NULL
+          AND p.deleted_at IS NULL
+      ), 0) AS balance_due
+    FROM customers c
+    LEFT JOIN orders o ON o.customer_id = c.id AND o.deleted_at IS NULL
+    WHERE c.id = ? AND c.deleted_at IS NULL
+    GROUP BY c.id
+    LIMIT 1`,
     [id]
   );
   return rows[0] ?? null;
@@ -1321,6 +1345,7 @@ export async function fetchOrderById(id: number): Promise<Order | null> {
       COALESCE(c.name, 'Unknown Customer') AS customer_name,
       COALESCE(c.phone, '') AS customer_phone,
       COALESCE(c.whatsapp_number, '') AS customer_whatsapp,
+      COALESCE(c.notes, '') AS customer_notes,
       o.product_name,
       o.quantity,
       o.order_amount,
@@ -1349,6 +1374,42 @@ export async function fetchOrderById(id: number): Promise<Order | null> {
   return attached[0] ?? null;
 }
 
+export async function fetchOrdersByCustomerId(customerId: number): Promise<Order[]> {
+  const rawOrders = await dbClient.query<Omit<Order, 'items'>>(
+    `SELECT
+      o.id,
+      o.order_code,
+      o.booking_date,
+      o.delivery_date,
+      o.customer_id,
+      COALESCE(c.name, 'Unknown Customer') AS customer_name,
+      COALESCE(c.phone, '') AS customer_phone,
+      COALESCE(c.whatsapp_number, '') AS customer_whatsapp,
+      o.product_name,
+      o.quantity,
+      o.order_amount,
+      COALESCE(SUM(p.amount), 0) AS paid_amount,
+      (o.order_amount - COALESCE(SUM(p.amount), 0)) AS balance_amount,
+      o.status_id,
+      COALESCE(s.name, 'Unknown') AS status_name,
+      COALESCE(s.color, 'slate') AS status_color,
+      COALESCE(s.is_completed, 0) AS status_is_completed,
+      o.notes,
+      o.created_at,
+      o.updated_at,
+      o.deleted_at
+    FROM orders o
+    LEFT JOIN customers c ON c.id = o.customer_id
+    LEFT JOIN order_statuses s ON s.id = o.status_id
+    LEFT JOIN order_payments p ON p.order_id = o.id AND p.deleted_at IS NULL
+    WHERE o.customer_id = ? AND o.deleted_at IS NULL
+    GROUP BY o.id
+    ORDER BY o.booking_date DESC, o.id DESC`,
+    [customerId]
+  );
+  return attachOrderItems(rawOrders);
+}
+
 export async function fetchOrdersByMonth(monthPrefix: string): Promise<Order[]> {
   const like = `${monthPrefix}-%`;
   const rawOrders = await dbClient.query<Omit<Order, 'items'>>(
@@ -1361,6 +1422,7 @@ export async function fetchOrdersByMonth(monthPrefix: string): Promise<Order[]> 
       COALESCE(c.name, 'Unknown Customer') AS customer_name,
       COALESCE(c.phone, '') AS customer_phone,
       COALESCE(c.whatsapp_number, '') AS customer_whatsapp,
+      COALESCE(c.notes, '') AS customer_notes,
       o.product_name,
       o.quantity,
       o.order_amount,

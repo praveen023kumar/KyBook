@@ -156,7 +156,7 @@ export function SearchModal({ open, onClose }: SearchModalProps) {
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => goTo('/customers')}
+                        onClick={() => goTo(`/customers/${c.id}`)}
                         className="flex w-full cursor-pointer items-center justify-between gap-3 px-3.5 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50"
                       >
                         <div className="min-w-0">

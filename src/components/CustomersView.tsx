@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   MessageCircle,
   Pencil,
@@ -16,6 +17,7 @@ import { CustomerModal } from './CustomerModal';
 import { PaginatedList } from './PaginatedList';
 
 export function CustomersView() {
+  const navigate = useNavigate();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [search, setSearch] = useState('');
@@ -113,7 +115,10 @@ export function CustomersView() {
           const waDigits = cleanPhoneForWhatsApp(c.whatsapp_number || c.phone);
           const balance = Number(c.balance_due ?? 0);
           return (
-            <div className="flex h-full flex-col justify-between border border-slate-200 bg-white p-4 transition hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-slate-700">
+            <div
+              onClick={() => navigate(`/customers/${c.id}`)}
+              className="flex h-full cursor-pointer flex-col justify-between border border-slate-200 bg-white p-4 transition hover:border-teal-700/50 dark:border-slate-800 dark:bg-slate-900 dark:hover:border-teal-600/50"
+            >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -140,6 +145,7 @@ export function CustomersView() {
                             href={`https://wa.me/${waDigits}`}
                             target="_blank"
                             rel="noreferrer"
+                            onClick={(e) => e.stopPropagation()}
                             className="cursor-pointer font-medium text-emerald-600 hover:underline dark:text-emerald-400"
                           >
                             {c.whatsapp_number}
@@ -153,7 +159,8 @@ export function CustomersView() {
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      onClick={() => {
+                      onClick={(e) => {
+                        e.stopPropagation();
                         setEditing(c);
                         setModalOpen(true);
                       }}
@@ -164,7 +171,10 @@ export function CustomersView() {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleSoftDelete(c)}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSoftDelete(c);
+                      }}
                       className="cursor-pointer p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/60 dark:hover:text-rose-400"
                       title="Soft delete customer"
                     >

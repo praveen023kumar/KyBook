@@ -13,7 +13,8 @@
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "gumroad:zip": "node scripts/package-gumroad.mjs"
+    "gumroad:zip": "node scripts/package-gumroad.mjs",
+    "deploy:kydigit": "node scripts/deploy-kydigit.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^9.0.0",

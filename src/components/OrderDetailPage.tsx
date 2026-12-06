@@ -176,9 +176,13 @@ export function OrderDetailPage() {
                 · {formatDate(order.booking_date)}
               </span>
             </div>
-            <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
+            <button
+              type="button"
+              onClick={() => navigate(`/customers/${order.customer_id}`)}
+              className="cursor-pointer text-xs font-medium text-slate-600 hover:text-teal-700 hover:underline dark:text-slate-400 dark:hover:text-teal-400"
+            >
               {order.customer_name}
-            </p>
+            </button>
           </div>
         </div>
 
@@ -269,10 +273,14 @@ export function OrderDetailPage() {
 
           <div className="flex items-center justify-between gap-4 px-4 py-3">
             <span className="text-xs text-slate-500 dark:text-slate-400">Customer</span>
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-slate-100">
-              <User className="h-3.5 w-3.5 text-slate-400" />
+            <button
+              type="button"
+              onClick={() => navigate(`/customers/${order.customer_id}`)}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-teal-700 hover:underline dark:text-teal-400"
+            >
+              <User className="h-3.5 w-3.5" />
               {order.customer_name}
-            </span>
+            </button>
           </div>
 
           <div className="flex items-center justify-between gap-4 px-4 py-3">
@@ -354,12 +362,23 @@ export function OrderDetailPage() {
             </span>
           </div>
 
+          {order.customer_notes && (
+            <div className="flex items-start justify-between gap-4 px-4 py-3">
+              <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
+                Customer Notes
+              </span>
+              <span className="whitespace-pre-wrap text-right text-sm text-slate-700 dark:text-slate-300">
+                {order.customer_notes}
+              </span>
+            </div>
+          )}
+
           {order.notes && (
             <div className="flex items-start justify-between gap-4 px-4 py-3">
               <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                Notes
+                Order Notes
               </span>
-              <span className="text-right text-sm text-slate-700 dark:text-slate-300">
+              <span className="whitespace-pre-wrap text-right text-sm text-slate-700 dark:text-slate-300">
                 {order.notes}
               </span>
             </div>

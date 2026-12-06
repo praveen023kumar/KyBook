@@ -36,6 +36,7 @@ import { OrdersView } from './components/OrdersView';
 import { OrderFormPage } from './components/OrderFormPage';
 import { OrderDetailPage } from './components/OrderDetailPage';
 import { CustomersView } from './components/CustomersView';
+import { CustomerDetailPage } from './components/CustomerDetailPage';
 import { LeadsView } from './components/LeadsView';
 import { LeadFormPage } from './components/LeadFormPage';
 import { LeadDetailPage } from './components/LeadDetailPage';
@@ -256,7 +257,9 @@ export function App() {
       ? 'Order Details'
       : /^\/leads\/\d+$/.test(location.pathname)
         ? 'Lead Details'
-        : ROUTE_TITLES[location.pathname] ?? 'Dashboard';
+        : /^\/customers\/\d+$/.test(location.pathname)
+          ? 'Customer Details'
+          : ROUTE_TITLES[location.pathname] ?? 'Dashboard';
 
   if (initError && phase === 'splash') {
     return (
@@ -547,6 +550,7 @@ export function App() {
                 <Route path="/leads/:id" element={<LeadDetailPage />} />
                 <Route path="/leads/:id/edit" element={<LeadFormPage />} />
                 <Route path="/customers" element={<CustomersView />} />
+                <Route path="/customers/:id" element={<CustomerDetailPage />} />
                 <Route path="/products" element={<ProductsView />} />
                 <Route path="/statuses" element={<StatusesView />} />
                 <Route

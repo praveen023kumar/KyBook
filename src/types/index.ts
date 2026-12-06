@@ -120,6 +120,7 @@ export interface Order {
   customer_name: string;
   customer_phone: string;
   customer_whatsapp: string;
+  customer_notes?: string;
   product_name: string;
   quantity: number;
   items: OrderItem[];

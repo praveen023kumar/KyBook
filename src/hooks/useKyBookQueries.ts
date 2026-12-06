@@ -35,6 +35,7 @@ import {
   fetchOrderLogs,
   fetchOrderPayments,
   fetchOrders,
+  fetchOrdersByCustomerId,
   fetchOrdersByMonth,
   fetchOrdersPage,
   fetchOrderStats,
@@ -194,6 +195,14 @@ export function useOrderById(id: number | null) {
     queryKey: [...queryKeys.orders, 'detail', id] as const,
     queryFn: () => fetchOrderById(id!),
     enabled: id !== null && id > 0,
+  });
+}
+
+export function useCustomerOrders(customerId: number | null) {
+  return useQuery({
+    queryKey: [...queryKeys.orders, 'customer', customerId] as const,
+    queryFn: () => fetchOrdersByCustomerId(customerId!),
+    enabled: customerId !== null && customerId > 0,
   });
 }
 
