@@ -387,7 +387,8 @@ export async function createOrder(input: OrderInput): Promise<number> {
   const orderId = orderRes.lastInsertRowId;
 
   const childStatements: Array<{ sql: string; bind?: unknown[] }> = input.items.map((item) => {
-    const qty = Math.max(1, Number(item.quantity) || 1);
+    const rawQty = Number(item.quantity);
+    const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
     const unitPrice = Number(item.unit_price) || 0;
     return {
       sql: `INSERT INTO order_items (
@@ -542,7 +543,8 @@ export async function updateOrder(
       bind: [ts, ts, id],
     },
     ...input.items.map((item) => {
-      const qty = Math.max(1, Number(item.quantity) || 1);
+      const rawQty = Number(item.quantity);
+    const qty = Number.isFinite(rawQty) && rawQty > 0 ? rawQty : 1;
       const unitPrice = Number(item.unit_price) || 0;
       return {
         sql: `INSERT INTO order_items (

@@ -36,12 +36,35 @@ const PAYMENT_MODE_OPTIONS: Array<{ id: PaymentMode; label: string }> = [
   { id: 'Bank', label: 'Bank' },
 ];
 
-const emptyItem = (): OrderItemInput => ({
+interface OrderItemDraft {
+  product_id: number | null;
+  product_name: string;
+  quantity: string;
+  unit_price: string;
+}
+
+const emptyItem = (): OrderItemDraft => ({
   product_id: null,
   product_name: '',
-  quantity: 1,
-  unit_price: 0,
+  quantity: '1',
+  unit_price: '',
 });
+
+function parseDraftQuantity(value: string): number {
+  if (value.trim() === '') return 1;
+  const num = Number(value);
+  return Number.isFinite(num) && num > 0 ? num : 1;
+}
+
+function parseDraftPrice(value: string): number {
+  if (value.trim() === '') return 0;
+  const num = Number(value);
+  return Number.isFinite(num) && num >= 0 ? num : 0;
+}
+
+function normalizeNumericDraft(value: string): string {
+  return value.replace(/^0+(?=\d)/, '');
+}
 
 export function OrderFormPage() {
   const { id } = useParams<{ id: string }>();
@@ -80,7 +103,7 @@ export function OrderFormPage() {
 
   const [bookingDate, setBookingDate] = useState(todayIsoDate());
   const [deliveryDate, setDeliveryDate] = useState('');
-  const [items, setItems] = useState<OrderItemInput[]>([emptyItem()]);
+  const [items, setItems] = useState<OrderItemDraft[]>([emptyItem()]);
   const [statusId, setStatusId] = useState<number | ''>('');
   const [notes, setNotes] = useState('');
   const [referenceImage, setReferenceImage] = useState<string | null>(null);
@@ -107,8 +130,8 @@ export function OrderFormPage() {
           existingOrder.items.map((i) => ({
             product_id: i.product_id,
             product_name: i.product_name,
-            quantity: i.quantity,
-            unit_price: i.unit_price,
+            quantity: String(i.quantity),
+            unit_price: String(i.unit_price),
           }))
         );
       } else {
@@ -116,11 +139,12 @@ export function OrderFormPage() {
           {
             product_id: null,
             product_name: existingOrder.product_name,
-            quantity: existingOrder.quantity || 1,
-            unit_price:
+            quantity: String(existingOrder.quantity || 1),
+            unit_price: String(
               existingOrder.quantity > 0
                 ? existingOrder.order_amount / existingOrder.quantity
-                : existingOrder.order_amount,
+                : existingOrder.order_amount
+            ),
           },
         ]);
       }
@@ -137,7 +161,7 @@ export function OrderFormPage() {
     () =>
       items.reduce(
         (sum, item) =>
-          sum + Math.max(1, Number(item.quantity) || 1) * (Number(item.unit_price) || 0),
+          sum + parseDraftQuantity(item.quantity) * parseDraftPrice(item.unit_price),
         0
       ),
     [items]
@@ -145,7 +169,7 @@ export function OrderFormPage() {
 
   const isPending = createOrder.isPending || updateOrder.isPending;
 
-  const updateItem = (idx: number, patch: Partial<OrderItemInput>) => {
+  const updateItem = (idx: number, patch: Partial<OrderItemDraft>) => {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
   };
 
@@ -190,11 +214,18 @@ export function OrderFormPage() {
       finalReferenceImage = await compressImageToBase64(referenceFile);
     }
 
+    const resolvedItems: OrderItemInput[] = validItems.map((i) => ({
+      product_id: i.product_id,
+      product_name: i.product_name,
+      quantity: parseDraftQuantity(i.quantity),
+      unit_price: parseDraftPrice(i.unit_price),
+    }));
+
     const basePayload = {
       booking_date: bookingDate || todayIsoDate(),
       delivery_date: deliveryDate || null,
       customer_id: Number(customerId),
-      items: validItems,
+      items: resolvedItems,
       order_amount: computedTotal,
       status_id: resolvedStatusId,
       notes: notes.trim(),
@@ -387,7 +418,7 @@ export function OrderFormPage() {
             <div className="space-y-3">
               {items.map((item, idx) => {
                 const lineTotal =
-                  Math.max(1, Number(item.quantity) || 1) * (Number(item.unit_price) || 0);
+                  parseDraftQuantity(item.quantity) * parseDraftPrice(item.unit_price);
 
                 return (
                   <div
@@ -406,13 +437,13 @@ export function OrderFormPage() {
                             updateItem(idx, {
                               product_id: p.id,
                               product_name: p.name,
-                              unit_price: p.default_price,
+                              unit_price: String(p.default_price),
                             });
                           } else {
                             updateItem(idx, {
                               product_id: null,
                               product_name: '',
-                              unit_price: 0,
+                              unit_price: '',
                             });
                           }
                         }}
@@ -435,7 +466,7 @@ export function OrderFormPage() {
                               ? {
                                   id: item.product_id,
                                   name: item.product_name,
-                                  default_price: item.unit_price,
+                                  default_price: parseDraftPrice(item.unit_price),
                                   unit: 'pcs',
                                   notes: '',
                                   created_at: '',
@@ -475,11 +506,13 @@ export function OrderFormPage() {
                       </label>
                       <Input
                         type="number"
-                        min="1"
+                        step="any"
+                        min="0"
+                        placeholder="1"
                         value={item.quantity}
                         onChange={(e) =>
                           updateItem(idx, {
-                            quantity: Math.max(1, Number(e.target.value) || 1),
+                            quantity: normalizeNumericDraft(e.target.value),
                           })
                         }
                       />
@@ -491,11 +524,14 @@ export function OrderFormPage() {
                       </label>
                       <Input
                         type="number"
-                        step="0.01"
+                        step="any"
                         min="0"
+                        placeholder="0"
                         value={item.unit_price}
                         onChange={(e) =>
-                          updateItem(idx, { unit_price: Number(e.target.value) || 0 })
+                          updateItem(idx, {
+                            unit_price: normalizeNumericDraft(e.target.value),
+                          })
                         }
                       />
                     </div>
@@ -710,7 +746,7 @@ export function OrderFormPage() {
             updateItem(quickProductTargetIdx, {
               product_id: created.id,
               product_name: created.name,
-              unit_price: created.default_price,
+              unit_price: String(created.default_price),
             });
           }
         }}
